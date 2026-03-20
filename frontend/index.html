@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Risk Intelligence Dashboard</title>
+
+  <style>
+    body {
+      font-family: Arial;
+      background: #0f172a;
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    h2 {
+      margin-bottom: 10px;
+    }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 12px;
+      width: 300px;
+      box-shadow: 0px 0px 15px rgba(0,0,0,0.5);
+    }
+
+    input {
+      width: 90%;
+      padding: 8px;
+      margin: 5px;
+      border-radius: 6px;
+      border: none;
+    }
+
+    button {
+      padding: 10px;
+      width: 100%;
+      background: #38bdf8;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .high { color: red; font-weight: bold; }
+    .low { color: lightgreen; font-weight: bold; }
+
+    .zone-box {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      background: #334155;
+    }
+
+    .slider {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h2>🚨 Risk & Disruption Intelligence</h2>
+<p>AI-powered prediction for gig worker income risk</p>
+
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <h3>🔍 Input Parameters</h3>
+
+    <input id="rainfall" placeholder="Rainfall (mm)">
+    <input id="temp" placeholder="Temperature (°C)">
+    <input id="humidity" placeholder="Humidity (%)">
+    <input id="aqi" placeholder="AQI">
+    <input id="traffic" placeholder="Traffic (0–1)">
+    <input id="workers" placeholder="Active Workers">
+
+    <button onclick="predict()">Predict Risk</button>
+
+    <h3 id="result"></h3>
+
+    <!-- TIME SLIDER -->
+    <div class="slider">
+      <input type="range" min="0" max="23" id="time">
+      <p>Hour: <span id="hour">12</span></p>
+    </div>
+  </div>
+
+  <!-- ZONE DISPLAY -->
+  <div class="card">
+    <h3>📍 Zone Risk Overview</h3>
+    <div id="zones"></div>
+  </div>
+
+</div>
+
+<script>
+
+const API_URL = "http://127.0.0.1:8000/predict-risk";
+
+async function predict() {
+  const data = {
+    rainfall: parseFloat(rainfall.value),
+    temp: parseFloat(temp.value),
+    humidity: parseFloat(humidity.value),
+    aqi: parseFloat(aqi.value),
+    traffic: parseFloat(traffic.value),
+    workers: parseFloat(workers.value)
+  };
+
+  const resultBox = document.getElementById("result");
+  resultBox.innerText = "⏳ Predicting...";
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(data)
+    });
+
+    const result = await res.json();
+
+    resultBox.innerText =
+      `Risk: ${result.risk_level} (${result.disruption_probability.toFixed(2)})`;
+
+    resultBox.className =
+      result.risk_level === "HIGH" ? "high" : "low";
+
+    // Change background based on risk
+    document.body.style.background =
+      result.risk_level === "HIGH" ? "#7f1d1d" : "#064e3b";
+
+  } catch (err) {
+    resultBox.innerText = "❌ API Error";
+  }
+}
+
+
+// 🎯 TIME SLIDER
+const slider = document.getElementById("time");
+const hourText = document.getElementById("hour");
+
+slider.oninput = () => {
+  hourText.innerText = slider.value;
+};
+
+
+// 📍 MULTI-ZONE DEMO
+const zones = ["T Nagar", "Velachery", "Guindy"];
+
+function generateZoneRisk() {
+  let html = "";
+
+  zones.forEach(zone => {
+    const risk = Math.random() > 0.5 ? "HIGH" : "LOW";
+    const color = risk === "HIGH" ? "red" : "lightgreen";
+
+    html += `
+      <div class="zone-box">
+        <strong>${zone}</strong><br>
+        <span style="color:${color}">${risk}</span>
+      </div>
+    `;
+  });
+
+  document.getElementById("zones").innerHTML = html;
+}
+
+// Refresh zones every 3 seconds (real-time feel)
+setInterval(generateZoneRisk, 3000);
+generateZoneRisk();
+
+</script>
+
+</body>
+</html>
